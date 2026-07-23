@@ -1,0 +1,16 @@
+{
+  "name": "email-ams-pipeline",
+  "private": true,
+  "scripts": {
+    "stub": "node stub/server.js",
+    "extract": "tsx extract.ts",
+    "normalize": "tsx normalize.ts",
+    "pipeline": "tsx pipeline.ts",
+    "start": "tsx pipeline.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
