@@ -148,25 +148,36 @@ export async function reconcileViaList(
 
 async function confirmRecordId(
   recordId: string,
+  submitted: AmsRecord,
   attempts: AttemptLog[],
   attempt: number,
 ): Promise<SubmitSuccess | null> {
   try {
     const saved = await getRecord(recordId);
-    if (saved) {
+    if (!saved) {
       attempts.push({
         attempt,
-        outcome: "confirmed",
+        outcome: "confirm_404",
         detail: recordId,
       });
-      return { ok: true, recordId, attempts };
+      return null;
+    }
+    // A 200 isn't enough: verify the saved record is the one we submitted,
+    // not a stale/duplicate/other record served under this id.
+    if (!recordsMatch(saved, submitted)) {
+      attempts.push({
+        attempt,
+        outcome: "confirm_mismatch",
+        detail: `${recordId}: saved record does not match submitted fields`,
+      });
+      return null;
     }
     attempts.push({
       attempt,
-      outcome: "confirm_404",
+      outcome: "confirmed",
       detail: recordId,
     });
-    return null;
+    return { ok: true, recordId, attempts };
   } catch (err) {
     attempts.push({
       attempt,
@@ -222,7 +233,7 @@ export async function submitRecord(
         continue;
       }
       attempts.push({ attempt, status: 201, outcome: "accepted", detail: recordId });
-      const confirmed = await confirmRecordId(recordId, attempts, attempt);
+      const confirmed = await confirmRecordId(recordId, record, attempts, attempt);
       if (confirmed) return confirmed;
       // persisted but GET flaked — retry same key
       await sleep(500 * attempt);
@@ -291,7 +302,7 @@ export async function submitRecord(
           outcome: "accepted_non_201",
           detail: recordId,
         });
-        const confirmed = await confirmRecordId(recordId, attempts, attempt);
+        const confirmed = await confirmRecordId(recordId, record, attempts, attempt);
         if (confirmed) return confirmed;
       } else {
         attempts.push({
@@ -332,6 +343,7 @@ export async function submitRecord(
     if (recoveredId) {
       const confirmed = await confirmRecordId(
         recoveredId,
+        record,
         attempts,
         MAX_ATTEMPTS + 1,
       );

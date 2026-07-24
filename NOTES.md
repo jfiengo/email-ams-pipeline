@@ -4,6 +4,8 @@
 
 Under the time cap I focused on (1) a reliable AMS client — timeouts, Idempotency-Key, retries, GET confirmation — and (2) source-email integrity so we never submit unsupported model claims. Tests, parallelization, and live LLM paths were deferred.
 
+Confirmation is content-checked, not just existence-checked: after an accept, `confirmRecordId` GETs the record and verifies the saved fields match what we submitted (`recordsMatch`), so a misleading `2xx` that returns a stale or wrong record is caught as `confirm_mismatch` rather than reported as CONFIRMED. This was a second-pass hardening — the first version only checked that *a* record existed at the id.
+
 ## What I'd do with more time
 
 ### 1. Self-improving reconcile loop
